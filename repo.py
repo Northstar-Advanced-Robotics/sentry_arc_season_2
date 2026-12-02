@@ -27,8 +27,8 @@ colcon_args: list[str] = [
 ]
 
 def sim(args) -> None:
-    compile(args)
-    runcmd(["bash", "-c", "source install/setup.bash && ros2 launch sentry_sim robot_launch.py"])
+    if compile(args):
+       runcmd(["bash", "-c", "source install/setup.bash && ros2 launch sentry_sim robot_launch.py"])
 
 def in_container() -> bool:
     return not os.getenv("IN_CONTAINER") is None
@@ -61,15 +61,17 @@ def shell(args) -> None:
         runcmd(cmd)
 
 
-def compile(args) -> None:
+def compile(args) -> bool:
     if not in_container():
         print("compile is an in-container command, please enter a shell using ./repo.py shell")
+        return False
     else:
         cmd = ["colcon", "build", *colcon_args]
         if args.package is None:
             runcmd(cmd)
         else:
             runcmd([*cmd, "--packages-up-to", args.package])
+    return True
 
 def find_default_docker() -> str:
     for cmd in ["podman", "docker"]:

@@ -67,6 +67,9 @@ private:
             if (keys[SDL_SCANCODE_D]) {
                 cmd_vel.linear.y -= 1;
             }
+            if (keys[SDL_SCANCODE_Q]) {
+                cmd_vel.angular.z -= 1;
+            }
 
             const auto mag = sqrt(cmd_vel.linear.x * cmd_vel.linear.x + cmd_vel.linear.y * cmd_vel.linear.y);
             if(mag != 0) {                
