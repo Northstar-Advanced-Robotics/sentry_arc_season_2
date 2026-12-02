@@ -35,6 +35,26 @@ public:
     {
     }
 
+    static FieldSetup ARC_S2() {
+        return FieldSetup(
+            12.0f,   // fieldRealSizeX
+            8.0f,    // fieldRealSizeY
+            0.025f,  // nodeSizeMeters
+            {
+                // obstacleBounds
+                {{-3.56985, -4.0}, {-3.43015, -2.6952}},  // Red limbo
+                {{-4.0, -3.0}, {-3.0, -1.0}},             // Red boxes
+                {{-5.2508, 2.8}, {-4.8492, 3.2}},         // Red capture zone
+                {{-6.0, -0.08486}, {-4.00003, 0.08485}},  // Red wall
+                {{-2.28387, 2.0}, {2.28387, 2.0}},        // Ramp
+                {{-0.08485, -1.6381}, {0.08486, 2.0}},    // Mid wall
+                {{3.43015, -4.0}, {3.56985, -2.6952}},    // Blue limbo
+                {{3.0, -3.0}, {4.0, -1.0}},               // Blue boxes
+                {{4.8492, 2.8}, {5.2508, 3.2}},           // Blue capture zone
+                {{4.0, -0.08486}, {6.0, 0.08485}},        // Blue wall
+        });
+    }
+
     static FieldSetup ARC()
     {
         return FieldSetup(

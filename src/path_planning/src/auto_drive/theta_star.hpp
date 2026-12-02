@@ -397,7 +397,7 @@ private:
     }
 };
 
-const FieldSetup ThetaStar::fieldSetup = FieldSetup::DemoField();
+const FieldSetup ThetaStar::fieldSetup = FieldSetup::ARC_S2();
 
 }  // namespace src::AutoPathing
 
