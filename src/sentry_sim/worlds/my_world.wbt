@@ -1,6 +1,5 @@
 #VRML_SIM R2025a utf8
 
-EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2022b/projects/objects/backgrounds/protos/TexturedBackground.proto"
 EXTERNPROTO "https://raw.githubusercontent.com/cyberbotics/webots/R2022b/projects/objects/backgrounds/protos/TexturedBackgroundLight.proto"
 EXTERNPROTO "../protos/OmniWheel.proto"
 
@@ -22,8 +21,6 @@ Viewpoint {
   orientation -0.33185733874619844 -0.09874274160469809 0.9381474178937331 3.686018050088086
   position 1.700313773507203 1.0549607538959629 1.4846240848267684
   follow "sentry"
-}
-TexturedBackground {
 }
 TexturedBackgroundLight {
 }
@@ -105,7 +102,17 @@ Robot {
         radius 0.2897
       }
     }
-# Elevated LiDAR Platform (chassis top is at z = 0.15)
+    # Chassis 6-Axis IMU (mounted at base_link origin)
+    InertialUnit {
+      name "imu_inertial"
+    }
+    Gyro {
+      name "imu_gyro"
+    }
+    Accelerometer {
+      name "imu_accel"
+    }
+    # Elevated LiDAR Platform (chassis top is at z = 0.15)
     Solid {
       translation 0 0 0.225
       children [

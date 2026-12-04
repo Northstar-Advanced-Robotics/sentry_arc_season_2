@@ -22,6 +22,12 @@
   <material name="wheel_dark">
     <color rgba="0.1 0.1 0.1 1.0"/>
   </material>
+  <material name="post_dark">
+    <color rgba="0.15 0.15 0.15 1.0"/>
+  </material>
+  <material name="lidar_black">
+    <color rgba="0.1 0.1 0.12 1.0"/>
+  </material>
 
   <!-- Base Link -->
   <link name="base_link">
@@ -94,9 +100,77 @@
   <xacro:omni_wheel prefix="rear_left"   angle="${3*pi/4}"/>
   <xacro:omni_wheel prefix="rear_right"  angle="${-3*pi/4}"/>
 
-  <!-- Webots Driver Plugin -->
+  <!-- Chassis 6-Axis IMU Frame (matches base_link origin in .wbt) -->
+  <joint name="base_to_imu" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  <link name="imu_link"/>
+
+  <!-- Elevated LiDAR Platform (matches lidar_platform in .wbt) -->
+  <joint name="base_to_lidar_platform" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_platform"/>
+    <origin xyz="0 0 0.225" rpy="0 0 0"/>
+  </joint>
+
+  <link name="lidar_platform">
+    <!-- Support post (15 cm tall) -->
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder length="0.15" radius="0.025"/>
+      </geometry>
+      <material name="post_dark"/>
+    </visual>
+    <!-- Mounting plate at top of post (z = 0.30 in base_link frame) -->
+    <visual>
+      <origin xyz="0 0 0.075" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.08 0.08 0.01"/>
+      </geometry>
+      <material name="chassis_gray"/>
+    </visual>
+  </link>
+
+  <!-- Livox Mid-360 LiDAR (mounted at z = 0.335, pitched 45 deg up) -->
+  <joint name="base_to_livox_mid360" type="fixed">
+    <parent link="base_link"/>
+    <child link="livox_mid360"/>
+    <origin xyz="0 0 0.335" rpy="0 ${-pi/4} 0"/>
+  </joint>
+
+  <link name="livox_mid360">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder length="0.06" radius="0.0325"/>
+      </geometry>
+      <material name="lidar_black"/>
+    </visual>
+  </link>
+
+  <!-- Webots Driver & Built-In Sensor Plugins -->
   <webots>
     <plugin type="SentryDriver" />
+
+    <device reference="livox_mid360" type="Lidar">
+      <ros>
+        <topicName>/livox_mid360/points</topicName>
+        <alwaysOn>true</alwaysOn>
+      </ros>
+    </device>
+
+    <plugin type="webots_ros2_driver::Ros2IMU">
+      <enabled>true</enabled>
+      <topicName>/imu/data</topicName>
+      <alwaysOn>true</alwaysOn>
+      <frameName>imu_link</frameName>
+      <inertialUnitName>imu_inertial</inertialUnitName>
+      <gyroName>imu_gyro</gyroName>
+      <accelerometerName>imu_accel</accelerometerName>
+    </plugin>
   </webots>
 
 </robot>

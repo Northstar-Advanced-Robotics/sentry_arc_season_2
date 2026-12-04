@@ -35,11 +35,22 @@ def generate_launch_description():
         name="keyboard",
     )
 
+    robot_state_publisher = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        parameters=[{
+            'robot_description': ParameterValue(
+                Command(['xacro ', str(sentry_urdf)]), value_type=str
+            )
+        }]
+    )
+
     return LaunchDescription([
         webots,
         webots._supervisor,
         robot_driver,
         keyboard_node,
+        robot_state_publisher,
         launch.actions.RegisterEventHandler(
             event_handler=launch.event_handlers.OnProcessExit(
                 target_action=webots,
