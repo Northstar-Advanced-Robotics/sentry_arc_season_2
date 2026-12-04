@@ -11,7 +11,7 @@ from webots_ros2_driver.webots_controller import WebotsController
 def generate_launch_description():
 
     package_dir = get_package_share_directory('sentry_sim')
-    package_share = get_package_share_directory('sentry_description');
+    package_share = get_package_share_directory('sentry_description')
     sentry_urdf = os.path.join(package_share, 'urdf/sentry.urdf.xacro')
 
     webots = WebotsLauncher(
