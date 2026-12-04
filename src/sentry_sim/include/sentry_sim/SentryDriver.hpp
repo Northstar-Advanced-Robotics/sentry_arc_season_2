@@ -25,6 +25,8 @@ private:
   WbDeviceTag wheel_bl;
   WbDeviceTag wheel_br;
   WbDeviceTag wheel_fr;
+
+  WbDeviceTag imu;
 };
 
 #endif // SENTRY_DRIVER_HPP

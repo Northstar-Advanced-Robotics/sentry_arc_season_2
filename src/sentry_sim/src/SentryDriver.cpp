@@ -5,15 +5,14 @@
 #include <cmath>
 #include <rclcpp/qos.hpp>
 #include <webots/motor.h>
+#include <webots/inertial_unit.h>
 #include <webots/robot.h>
 
 // Must match sentry_description/urdf/sentry.urdf.xacro and worlds/my_world.wbt
 #define WHEEL_RADIUS 0.075   // m, omni wheel radius
 #define DIST_TO_CENTER 0.315 // m, wheel contact point to chassis center (mount_radius)
 
-void SentryDriver::init(
-    webots_ros2_driver::WebotsNode *node,
-    std::unordered_map<std::string, std::string> &parameters) {
+void SentryDriver::init(webots_ros2_driver::WebotsNode *node, std::unordered_map<std::string, std::string> &parameters) {
 
   wheel_fl = wb_robot_get_device("front_left_wheel_joint");
   wheel_bl = wb_robot_get_device("rear_left_wheel_joint");
@@ -30,6 +29,9 @@ void SentryDriver::init(
   setup(wheel_br);
   setup(wheel_fr);
 
+  imu = wb_robot_get_device("imu");
+  wb_inertial_unit_enable(imu, wb_robot_get_basic_time_step());
+
   cmd_vel_subscription = node->create_subscription<geometry_msgs::msg::Twist>(
       "/cmd_vel", rclcpp::SensorDataQoS().reliable(),
       [this](const geometry_msgs::msg::Twist &msg) {
@@ -39,7 +41,10 @@ void SentryDriver::init(
 }
 
 void SentryDriver::step() {
-  driveBasedOnHeading(cmd_vel_msg.linear.x, cmd_vel_msg.linear.y, cmd_vel_msg.angular.z, 0);
+  const double *rpy = wb_inertial_unit_get_roll_pitch_yaw(imu);
+  float yaw = static_cast<float>(rpy[2]);
+
+  driveBasedOnHeading(cmd_vel_msg.linear.x, cmd_vel_msg.linear.y, cmd_vel_msg.angular.z, yaw);
 }      
 
 void SentryDriver::driveBasedOnHeading(float forward, float sideways, float rotational, float heading) {
