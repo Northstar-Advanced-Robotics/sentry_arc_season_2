@@ -4,7 +4,7 @@
 #include "vector2.hpp"
 
 struct GameState {
-    bool blue_team;
+    bool red_team;
     int max_health;
     int current_health;
     
