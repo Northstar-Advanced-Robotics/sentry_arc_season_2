@@ -29,7 +29,7 @@ void SentryDriver::init(webots_ros2_driver::WebotsNode *node, std::unordered_map
   setup(wheel_br);
   setup(wheel_fr);
 
-  imu = wb_robot_get_device("imu");
+  imu = wb_robot_get_device("imu_inertial");
   wb_inertial_unit_enable(imu, wb_robot_get_basic_time_step());
 
   cmd_vel_subscription = node->create_subscription<geometry_msgs::msg::Twist>(
