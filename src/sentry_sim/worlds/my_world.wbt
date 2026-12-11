@@ -102,7 +102,17 @@ Robot {
         radius 0.2897
       }
     }
-# Elevated LiDAR Platform (chassis top is at z = 0.15)
+    # Chassis 6-Axis IMU (mounted at base_link origin)
+    InertialUnit {
+      name "imu_inertial"
+    }
+    Gyro {
+      name "imu_gyro"
+    }
+    Accelerometer {
+      name "imu_accel"
+    }
+    # Elevated LiDAR Platform (chassis top is at z = 0.15)
     Solid {
       translation 0 0 0.225
       children [

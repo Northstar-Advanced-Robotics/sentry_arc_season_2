@@ -8,7 +8,7 @@ RUN git clone https://github.com/Livox-SDK/Livox-SDK2.git \
 &&  git checkout c0796f04c143143899c87a773d9f6b7136453c0b \
 &&  mkdir build \
 &&  cd build \
-&&  cmake .. && make -j \
+&&  cmake .. && make -j16 \
 &&  make install
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
