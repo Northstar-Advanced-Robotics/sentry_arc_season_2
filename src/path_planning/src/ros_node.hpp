@@ -28,32 +28,12 @@
 #include "auto_drive/path_outline.hpp"
 #include "auto_drive/theta_star.hpp"
 #include "geometry_msgs/msg/vector3.hpp"
+#include "vector2.hpp"
 
 using namespace std::chrono_literals;
 
 namespace src::viz
 {
-
-enum class AutoDriveState
-{
-    GoingToBase,
-    GoingToMid,
-    InMid
-};
-
-enum class MidCycleType
-{
-    Mid,
-    Top,
-    Bottom
-};
-
-enum class TravelType
-{
-    Ramp,
-    Bend,
-    Bump
-};
 
 class RosVisualizer : public rclcpp::Node
 {
@@ -85,8 +65,6 @@ public:
         odom_timer_ = this->create_wall_timer(33ms, std::bind(&RosVisualizer::transform_callback, this));
 
         currentRobotWorldPos = vector2<float>(0, 0);
-
-        std::srand(std::time(0));
     }
 
     void transform_callback()
@@ -174,50 +152,16 @@ public:
 
         rclcpp::Time currentTime = this->now();
         thetaStar->updateDynamicObstacles();
-        currentWorldGoalPos = calculateWorldGoalPos();
+        currentWorldGoalPos = vector2<float>(0, 0);
         currentGridGoalPos = thetaStar->ConvertWorldToGrid(currentWorldGoalPos);
 
         vector2<int> currentRobotGridPos = thetaStar->ConvertWorldToGrid({ currentRobotWorldPos.x, currentRobotWorldPos.y });
         if (thetaStar->isNodeValidAndEmpty(currentRobotGridPos)) { lastValidRobotGridPos = currentRobotGridPos; }
 
-        currentWorldGoalVelocity = calculateVelocityToNextNode();
-        publishVelocityData(currentWorldGoalPos, currentTime);
+        // currentWorldGoalVelocity = calculateVelocityToNextNode();
+        // publishVelocityData(currentWorldGoalPos, currentTime);
         
-        if ((currentTime - lastGridPublishTime).seconds() > GRID_PUB_WAIT) {
-            this->publishGrid(currentTime);
-        }
-    }
-
-    vector2<float> calculateWorldGoalPos()
-    {
-        float healthPercentage = (float)currentHealth / (float)MAX_HEALTH;
-
-        if (healthPercentage < 0.55f)
-        {
-            currentState = AutoDriveState::GoingToBase;
-            try_start_path(GetRetreatPath());
-        }
-        else
-        {
-            if (currentState == AutoDriveState::GoingToBase && healthPercentage > 0.99f)
-            {
-                currentState = AutoDriveState::GoingToMid;
-                try_start_path(GetPushPath());
-            }
-
-            if (currentState == AutoDriveState::GoingToMid && currentPathOutline->isPathFinished())
-            {
-                currentState = AutoDriveState::InMid;
-                try_start_path(GetCyclePath());
-            }
-        }
-
-        if (currentPathOutline == nullptr)
-        {
-            currentState = AutoDriveState::GoingToBase;
-            try_start_path(GetRetreatPath());
-        }
-        return currentPathOutline->evaluatePath(currentRobotWorldPos);
+        if ((currentTime - lastGridPublishTime).seconds() > GRID_PUB_WAIT) { this->publishGrid(currentTime); }
     }
 
     vector2<float> calculateVelocityToNextNode() {
@@ -226,10 +170,6 @@ public:
     }
     
 private:
-    const MidCycleType currentMidCycleType = MidCycleType::Mid;
-    const TravelType currentPushType = TravelType::Bend;
-    const TravelType currentRetreatType = TravelType::Bend;
-
     const float GRID_PUB_WAIT = 3.0f;
 
     rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr control_points_pub_;
@@ -242,6 +182,7 @@ private:
     int32_t currentHealth = 400;
     const int32_t MAX_HEALTH = 400;
 
+    bool leftTeam = false;
     void robotid_callback(const std_msgs::msg::Int32::SharedPtr msg) { leftTeam = msg->data < 100; }
     void health_callback(const std_msgs::msg::Int32::SharedPtr msg) { currentHealth = msg->data; }
 
@@ -272,119 +213,6 @@ private:
     vector2<int> lastValidRobotGridPos;
 
     PathOutline* currentPathOutline = nullptr;
-    AutoDriveState currentState = AutoDriveState::GoingToBase;
-
-    // GAME STATE INFORMATION
-    bool leftTeam = true;
-    bool donutScored = false;
-
-    const vector2<float> LEFT_ALL_ZONE = vector2<float>(-5.3f, 0.0f);
-    const vector2<float> RIGHT_ALL_ZONE = vector2<float>(5.3f, 0.0f);
-
-    static constexpr float MID_SIZE = 0.6f;
-    PathOutline* MID_CYCLE_PATH = new PathOutline(
-        {vector2<float>(-MID_SIZE, MID_SIZE),
-         vector2<float>(MID_SIZE, -MID_SIZE),
-         vector2<float>(-MID_SIZE, -MID_SIZE),
-         vector2<float>(MID_SIZE, MID_SIZE)},
-        true);
-
-    // CYCLE
-    PathOutline* LEFT_MID_BOTTOM_CYCLE_PATH =
-        new PathOutline({vector2<float>(-1.7f, -1.47f), vector2<float>(-2.02f, -0.71f)}, true);
-    PathOutline* LEFT_MID_TOP_CYCLE_PATH =
-        new PathOutline({vector2<float>(-0.6f, 1.82f), vector2<float>(-1.55f, 1.31f)}, true);
-    // LEFT TO MID
-    PathOutline* LEFT_TO_MID_RAMP_PATH = new PathOutline(
-        {vector2<float>(-4.16f, 2.54f),
-         vector2<float>(-0.93f, 2.54f),
-         vector2<float>(-0.82f, 1.33f)},
-        false);
-    PathOutline* LEFT_TO_MID_BEND_PATH =
-        new PathOutline({vector2<float>(-4.64f, 1.54f), vector2<float>(-1.88f, -0.69f)}, false);
-    PathOutline* LEFT_TO_MID_BUMP_PATH =
-        new PathOutline({vector2<float>(-4.17f, -2.58f), vector2<float>(-1.64f, -1.54f)}, false);
-    // MID TO LEFT
-    PathOutline* MID_TO_LEFT_RAMP_PATH = new PathOutline(
-        {vector2<float>(-0.82f, 1.33f),
-         vector2<float>(-0.93f, 2.54f),
-         vector2<float>(-4.16f, 2.54f),
-         LEFT_ALL_ZONE},
-        false);
-    PathOutline* MID_TO_LEFT_BEND_PATH = new PathOutline(
-        {vector2<float>(-1.88f, -0.69f), vector2<float>(-4.64f, 1.54f), LEFT_ALL_ZONE},
-        false);
-    PathOutline* MID_TO_LEFT_BUMP_PATH = new PathOutline(
-        {vector2<float>(-1.64f, -1.54f), vector2<float>(-4.17f, -2.58f), LEFT_ALL_ZONE},
-        false);
-
-    // CYCLE
-    PathOutline* RIGHT_MID_BOTTOM_CYCLE_PATH =
-        new PathOutline({vector2<float>(1.7f, -1.47f), vector2<float>(2.02f, -0.71f)}, true);
-    PathOutline* RIGHT_MID_TOP_CYCLE_PATH =
-        new PathOutline({vector2<float>(0.6f, 1.82f), vector2<float>(1.55f, 1.31f)}, true);
-    // RIGHT TO MID
-    PathOutline* RIGHT_TO_MID_RAMP_PATH = new PathOutline(
-        {vector2<float>(4.16f, 2.54f),
-         vector2<float>(0.93f, 2.54f),
-         vector2<float>(0.82f, 1.33f)},
-        false);
-    PathOutline* RIGHT_TO_MID_BEND_PATH =
-        new PathOutline({vector2<float>(4.64f, 1.54f), vector2<float>(1.88f, -0.69f)}, false);
-    PathOutline* RIGHT_TO_MID_BUMP_PATH =
-        new PathOutline({vector2<float>(4.17f, -2.58f), vector2<float>(1.64f, -1.54f)}, false);
-    // MID TO RIGHT
-    PathOutline* MID_TO_RIGHT_RAMP_PATH = new PathOutline(
-        {vector2<float>(0.82f, 1.33f),
-         vector2<float>(0.93f, 2.54f),
-         vector2<float>(4.16f, 2.54f),
-         RIGHT_ALL_ZONE},
-        false);
-    PathOutline* MID_TO_RIGHT_BEND_PATH = new PathOutline(
-        {vector2<float>(1.88f, -0.69f), vector2<float>(4.64f, 1.54f), RIGHT_ALL_ZONE},
-        false);
-    PathOutline* MID_TO_RIGHT_BUMP_PATH = new PathOutline(
-        {vector2<float>(1.64f, -1.54f), vector2<float>(4.17f, -2.58f), RIGHT_ALL_ZONE},
-        false);
-
-    PathOutline* GetCyclePath()
-    {
-        switch (currentMidCycleType)
-        {
-            case MidCycleType::Top:
-                return leftTeam ? LEFT_MID_TOP_CYCLE_PATH : RIGHT_MID_TOP_CYCLE_PATH;
-            case MidCycleType::Bottom:
-                return leftTeam ? LEFT_MID_BOTTOM_CYCLE_PATH : RIGHT_MID_BOTTOM_CYCLE_PATH;
-            default:
-                return MID_CYCLE_PATH;
-        }
-    }
-
-    PathOutline* GetPushPath()
-    {
-        switch (currentPushType)
-        {
-            case TravelType::Bump:
-                return leftTeam ? LEFT_TO_MID_BUMP_PATH : RIGHT_TO_MID_BUMP_PATH;
-            case TravelType::Bend:
-                return leftTeam ? LEFT_TO_MID_BEND_PATH : RIGHT_TO_MID_BEND_PATH;
-            default:
-                return leftTeam ? LEFT_TO_MID_RAMP_PATH : RIGHT_TO_MID_RAMP_PATH;
-        }
-    }
-
-    PathOutline* GetRetreatPath()
-    {
-        switch (currentRetreatType)
-        {
-            case TravelType::Bump:
-                return leftTeam ? MID_TO_LEFT_BUMP_PATH : MID_TO_RIGHT_BUMP_PATH;
-            case TravelType::Bend:
-                return leftTeam ? MID_TO_LEFT_BEND_PATH : MID_TO_RIGHT_BEND_PATH;
-            default:
-                return leftTeam ? MID_TO_LEFT_RAMP_PATH : MID_TO_RIGHT_RAMP_PATH;
-        }
-    }
 };
 
 }  // namespace src::viz
