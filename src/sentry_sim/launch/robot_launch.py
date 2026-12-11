@@ -35,11 +35,19 @@ def generate_launch_description():
         name="keyboard",
     )
 
+    path_planning_node = Node(
+        package="path_planning",
+        executable="path_planning_node",
+        output="both",
+        name="path_planning",
+    )
+
     return LaunchDescription([
         webots,
         webots._supervisor,
         robot_driver,
         keyboard_node,
+        path_planning_node,
         launch.actions.RegisterEventHandler(
             event_handler=launch.event_handlers.OnProcessExit(
                 target_action=webots,
